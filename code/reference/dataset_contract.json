@@ -1,0 +1,19 @@
+{
+  "window_seconds": 3,
+  "leads": 12,
+  "layout": {
+    "labels": "<dataset>/label/label.npy",
+    "waveforms": "<dataset>/sub/sub_<1-based subject id>.npy",
+    "metadata": "<dataset>/meta.csv",
+    "accepted_waveform_shapes": ["[windows, samples, 12]", "[windows, 12, samples]"]
+  },
+  "datasets": {
+    "MIMIC_500": {"role": "unlabeled_distillation", "subjects": 58792, "ecgs": 284592, "sampling_hz": 500},
+    "CODE15_400": {"role": "unlabeled_distillation", "subjects": 160661, "ecgs": 386881, "sampling_hz": 400},
+    "CPSC2018_500": {"role": "downstream", "subjects": 7131, "ecgs": 35213, "classes": 5, "sampling_hz": 500},
+    "CSN_500": {"role": "downstream", "subjects": 20757, "ecgs": 62271, "classes": 5, "sampling_hz": 500},
+    "G12EC_500": {"role": "downstream", "subjects": 6081, "ecgs": 18167, "classes": 4, "sampling_hz": 500},
+    "PTBXL_500": {"role": "downstream", "subjects": 13273, "ecgs": 42726, "classes": 4, "sampling_hz": 500},
+    "PTB_1000": {"role": "downstream", "subjects": 200, "ecgs": 16712, "classes": 2, "sampling_hz": 1000}
+  }
+}

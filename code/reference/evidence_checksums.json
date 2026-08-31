@@ -1,0 +1,15 @@
+{
+  "algorithm": "SHA-256",
+  "audit_date": "2026-08-30",
+  "evidence": {
+    "original/scripts/_defaults.sh": "d071b073c7b400ca4a831bfafe0160a08983e3acf8921eebbf1115597d570584",
+    "original/logs/CPSC2018_500/sundial_ecgfounder_seed2026_D2048.log": "77aeaf05992ffb1f5e31213f23ba032fdcb7a1dc5359fda86050257cf2a2c435",
+    "original/logs/CSN_500/sundial_ecgfounder_seed2026_D2048.log": "f27cade1163b0709646bbff35b68ff7efde6b18a40ea95d8f8c6d1babf5a737c",
+    "original/logs/G12EC_500/sundial_ecgfounder_seed2026_D2048.log": "972b205afd9f4d61722f4a58fa7240d958a68a44c7e6cf32834155060331b45d",
+    "original/logs/PTBXL_500/sundial_ecgfounder_seed2026_D2048.log": "f7fd94d71ad968cc7edef68aabbb35d60b6b15f2bd6b8e2e7e4a7c6c71faad0f",
+    "original/logs/PTB_1000/sundial_ecgfounder_seed2026_D2048.log": "5d211d2ba0b14c4e6d579354853f7a9ad05a786965175dbd5df5264d9c4ca737",
+    "paper/Tab/main/dataset.tex": "d128c5ca933b285f6db0bd68f2504c7dfa535177b0cd4bddae5b21c4d14b5b43",
+    "paper/Tab/main/bench.tex": "9661e21b0583ac89379d52f4a9ccfa6f1bff9ec4bca4cda57cc40f3d2ccdc4ce",
+    "paper/Tab/app/full_bench.tex": "7affd2e1b27287362a062bdc764a1166b188a665e92db266a120f151110de79a"
+  }
+}

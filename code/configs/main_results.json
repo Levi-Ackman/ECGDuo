@@ -1,0 +1,66 @@
+{
+  "protocol": "paper_main_results",
+  "seed": 2026,
+  "teachers": {
+    "time_series": "sundial",
+    "ecg": "ecgfounder"
+  },
+  "artifacts": {
+    "sundial": {
+      "repo_id": "thuml/sundial-base-128m",
+      "revision": "2f40cf7dd765a0eb63b1773c20cc8f61341d13d2",
+      "weight_file": "model.safetensors",
+      "sha256": "414435b508391f92afadd2aaeec418c806776aeccbce12e638d73a139ca5ca78"
+    },
+    "ecgfounder": {
+      "repo_id": "PKUDigitalHealth/ECGFounder",
+      "revision": "47a965eaa6c8bf98c0a3a1026fc1560cacc5c440",
+      "weight_file": "12_lead_ECGFounder.pth",
+      "sha256": "ee199f3781f4ae1f732973267f003da0a759ea12bddb0dd28a77faa60aca7997"
+    }
+  },
+  "distillation": {
+    "datasets": ["MIMIC_500", "CODE15_400"],
+    "student_dim": 2048,
+    "epochs": 5,
+    "batch_size": 1024,
+    "learning_rate": 0.01,
+    "weight_decay": 0.0001,
+    "temperature": 0.1,
+    "dropout": 0.1,
+    "num_workers": 32
+  },
+  "feature_extraction": {
+    "batch_size": 512,
+    "sundial_chunk_length": 512,
+    "sundial_chunk_stride": 512,
+    "sundial_token_pooling": "mean",
+    "sundial_chunk_aggregation": "mean",
+    "sundial_lead_aggregation": "mean",
+    "sundial_amp": true,
+    "save_dtype": "float32"
+  },
+  "validation": {
+    "full_finite_check": true
+  },
+  "linear_probe": {
+    "datasets": ["CPSC2018_500", "CSN_500", "G12EC_500", "PTBXL_500", "PTB_1000"],
+    "classes": {
+      "CPSC2018_500": 5,
+      "CSN_500": 5,
+      "G12EC_500": 4,
+      "PTBXL_500": 4,
+      "PTB_1000": 2
+    },
+    "folds": 5,
+    "validation_ratio_within_trainval": 0.25,
+    "student_dim": 2048,
+    "epochs": 50,
+    "batch_size": 128,
+    "learning_rate": 0.0001,
+    "weight_decay": 0.0001,
+    "dropout": 0.0,
+    "patience": 10,
+    "num_workers": 32
+  }
+}
