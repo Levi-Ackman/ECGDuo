@@ -23,8 +23,8 @@ from pathlib import Path
 
 import numpy as np
 
-from data_provider.data_factory import build_raw_loaders
-from exp.exp_head_finetune import ExpHeadFinetune
+from data_provider.dataset_ecgduo import RawECGDataset
+from exp.exp_head_finetune import ExpHeadFinetune, student_embeddings
 from tools.split_subject_cv import make_cv_splits
 from utils.path_safety import assert_not_inside_source
 from utils.runtime import configure_runtime
@@ -55,7 +55,7 @@ def _count_classes(data_root: Path) -> int:
 
 
 def _pct(v: float) -> float:
-    return round(float(v) * 100.0, 2)
+    return round(float(v) * 100.0, 4)
 
 
 def _fmt(v: float) -> str:
@@ -80,7 +80,7 @@ def _mean_std_strings(folds_raw: dict) -> dict:
         vals = [float(f["final_test_metrics"][k]) for f in folds_raw.values() if k in f["final_test_metrics"]]
         vals = [v for v in vals if math.isfinite(v)]
         if vals:
-            arr = np.asarray(vals, dtype=float) * 100.0
+            arr = np.asarray([_pct(v) for v in vals], dtype=float)
             mean = float(arr.mean())
             std = float(arr.std(ddof=1)) if len(arr) > 1 else 0.0
             out[_out_key(k)] = f"{mean:.2f}+{std:.2f}"
@@ -180,6 +180,7 @@ def _run(args) -> tuple[dict, str]:
 
     folds_payload: dict[str, dict] = {}
     folds_raw: dict[str, dict] = {}
+    predictions = {}
     total_params = trainable_params = None
     explicit_cv_tmp = os.environ.get("ECGDUO_CV_TMP")
     if explicit_cv_tmp:
@@ -191,6 +192,7 @@ def _run(args) -> tuple[dict, str]:
         tmp_parent.mkdir(parents=True, exist_ok=True)
         cv_workspace = tempfile.TemporaryDirectory(prefix=f"{args.dataset}_finetune_cv_", dir=tmp_parent)
     with cv_workspace as tmp:
+        embeddings = student_embeddings(args, data_root, Path(tmp))
         split_root = Path(tmp) / "split_cv"
         make_cv_splits(data_root, args.n_folds, args.seed, args.val_ratio_in_trainval, split_root)
         for fold in range(args.n_folds):
@@ -204,13 +206,19 @@ def _run(args) -> tuple[dict, str]:
             fold_args.print_epochs = True
             fold_args.print_dataset = True
             set_seed(fold_args.seed, deterministic=True)
-            train_loader, val_loader, test_loader = build_raw_loaders(fold_args)
-            fold_out = ExpHeadFinetune(fold_args, train_loader, val_loader, test_loader).train()
+            datasets = {split: RawECGDataset(str(data_root), split, fold_args.split_dir)
+                        for split in ("train", "val", "test")}
+            fold_out = ExpHeadFinetune(fold_args, datasets, embeddings).train()
             total_params = fold_out["total_params"]
             trainable_params = fold_out["trainable_params"]
             fold_name = f"fold_{fold}"
             folds_raw[fold_name] = {"final_test_metrics": fold_out["final_test_metrics"]}
-            folds_payload[fold_name] = {"final_test_metrics": _metrics_to_percent(fold_out["final_test_metrics"])}
+            folds_payload[fold_name] = {
+                "final_test_metrics": _metrics_to_percent(fold_out["final_test_metrics"]),
+                "best_epoch": fold_out["best_epoch"],
+                "val_metrics": _metrics_to_percent(fold_out["val_metrics"]),
+            }
+            predictions.update({f"{fold_name}_{key}": value for key, value in fold_out["predictions"].items()})
 
     avg = _mean_std_strings(folds_raw)
     result = {
@@ -234,6 +242,7 @@ def _run(args) -> tuple[dict, str]:
         "folds": folds_payload,
     }
     _dump_result(result, result_path)
+    np.savez_compressed(dataset_result_root / f"{run_name}_predictions.npz", **predictions)
 
     avg_block = _metrics_table(f"{args.n_folds}-fold average test metrics", [("mean+std", avg)])
     param_rows = [

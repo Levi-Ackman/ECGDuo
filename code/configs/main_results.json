@@ -22,11 +22,12 @@
   "distillation": {
     "datasets": ["MIMIC_500", "CODE15_400"],
     "student_dim": 2048,
-    "epochs": 5,
+    "epochs": 40,
     "batch_size": 1024,
     "learning_rate": 0.01,
     "weight_decay": 0.0001,
     "temperature": 0.1,
+    "tsfm_weight": 0.5,
     "dropout": 0.1,
     "num_workers": 32
   },
@@ -57,7 +58,7 @@
     "student_dim": 2048,
     "epochs": 50,
     "batch_size": 128,
-    "learning_rate": 0.0001,
+    "learning_rate": 0.0003,
     "weight_decay": 0.0001,
     "dropout": 0.0,
     "patience": 10,

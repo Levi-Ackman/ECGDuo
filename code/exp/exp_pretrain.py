@@ -74,6 +74,7 @@ class ExpAlignmentPretrain:
                 loss, parts = alignment_pretrain_loss(
                     pairs,
                     nce_tau=float(self.args.nce_tau),
+                    weights=[float(self.args.tsfm_weight), 1.0] if len(pairs) == 2 else None,
                 )
                 if not torch.isfinite(loss).item():
                     raise FloatingPointError(f"Non-finite pretrain loss: {parts}")

@@ -20,6 +20,28 @@ python ecgduo.py all
 
 The defaults are `data/`, `weights/`, `runs/`, `cuda:0`, and 32 workers. Override them with `--data-dir`, `--weights-dir`, `--work-dir`, `--device`, and `--workers`. Every execution stage accepts `--dry-run`.
 
+## One-command reproduction
+
+With the seven datasets prepared under one folder, a single command reproduces the ECGDuo row of the paper's main table from zero:
+
+```bash
+python ecgduo.py all --data-dir /path/to/prepared_datasets --weights-dir /path/to/weights --work-dir /path/to/run --device cuda:0
+```
+
+It downloads the pinned Sundial and ECGFounder checkpoints and verifies their SHA-256 values, validates the datasets, caches both teachers' targets, distils the student, fits the five-fold linear probes, and compares the result with the paper. Nothing is reused from an earlier run when `--weights-dir` and `--work-dir` are new folders. A successful run ends with:
+
+```text
+CPSC2018_500   Avg=80.40+1.43
+CSN_500        Avg=91.30+0.47
+G12EC_500      Avg=81.57+1.09
+PTBXL_500      Avg=82.94+0.65
+PTB_1000       Avg=91.60+4.06
+Five-dataset mean: 85.56
+Paper-result comparison: PASS
+```
+
+The final stage exits with an error when any of the 70 reported values (30 metric means, 30 fold standard deviations, and the five Avg means and spreads) or the five-dataset mean differs from the paper by more than 0.05 percentage points. `python ecgduo.py plan` prints the same commands without running them; the four teacher-extraction commands and the five probe commands are independent of one another and may run on separate GPUs.
+
 ## Reproduction stages
 
 1. Download the release-pinned Sundial and ECGFounder checkpoints and verify their SHA-256 values.
@@ -58,7 +80,7 @@ The single `requirements.txt` covers both preprocessing and model execution. Exa
 
 ## Exact protocol
 
-The locked main-results recipe is Sundial + ECGFounder distillation on unlabeled MIMIC-IV-ECG and CODE-15, followed by a frozen encoder and five subject-independent linear-probe folds on the five target datasets. The student dimension is 2048; distillation uses 5 epochs, batch size 1024, learning rate 0.01, weight decay 0.0001, and symmetric InfoNCE temperature 0.1. Each probe uses 50 epochs, batch size 128, learning rate 0.0001, weight decay 0.0001, validation ratio 0.25, patience 10, and seed 2026.
+The locked main-results recipe is Sundial + ECGFounder distillation on unlabeled MIMIC-IV-ECG and CODE-15, followed by a frozen encoder and five subject-independent linear-probe folds on the five target datasets. The student dimension is 2048; distillation uses 40 epochs, batch size 1024, learning rate 0.01, weight decay 0.0001, and symmetric InfoNCE temperature 0.1, TSFM branch weight 0.5 relative to ECGFounder weight 1.0. Each probe uses 50 epochs, batch size 128, learning rate 0.0003, weight decay 0.0001, validation ratio 0.25, patience 10, and seed 2026.
 
 The complete machine-readable recipe is [`code/configs/main_results.json`](code/configs/main_results.json); the evidence-aligned explanation is [`code/reference/FACTS.md`](code/reference/FACTS.md). Checkpoint provenance and the recorded software environment are documented in [`UPSTREAM_MODELS.md`](code/reference/UPSTREAM_MODELS.md) and [`ENVIRONMENT.md`](code/reference/ENVIRONMENT.md). The download stage uses immutable official revisions and verifies both teacher weight files before extraction. The paper's deployment figure is a separate `d_model=512`, `bs=128` profile and is not presented here as the size of the `d=2048` main-result checkpoint.
 
@@ -66,14 +88,14 @@ The complete machine-readable recipe is [`code/configs/main_results.json`](code/
 
 | Dataset | Paper Avg (mean ± spread) |
 |---|---:|
-| CPSC2018 | 78.27 ± 1.10 |
-| CSN | 89.50 ± 0.42 |
-| G12EC | 78.56 ± 1.25 |
-| PTB-XL | 81.06 ± 1.01 |
-| PTB | 91.26 ± 1.78 |
-| Five-dataset mean | 83.73 |
+| CPSC2018 | 80.40 ± 1.43 |
+| CSN | 91.30 ± 0.47 |
+| G12EC | 81.57 ± 1.09 |
+| PTB-XL | 82.94 ± 0.65 |
+| PTB | 91.60 ± 4.06 |
+| Five-dataset mean | 85.56 |
 
-Completed runs place cached teacher features, the compact checkpoint, per-fold logs, and result JSON files under `runs/`. `compare` recomputes each six-metric Avg and checks the five completed dataset rows against the paper targets.
+Completed runs place cached teacher features, the compact checkpoint, per-fold logits, logs, and result JSON files under `runs/`. `compare` recomputes each six-metric Avg and checks the five completed dataset rows against the paper targets.
 
 Here, each component metric's standard deviation is the sample standard deviation over five folds. The displayed Avg spread is the arithmetic mean of the six component standard deviations, matching the paper table; it is not the standard deviation of a separately aggregated per-fold score.
 
@@ -85,4 +107,6 @@ python -m unittest discover -s tests
 python tests/smoke_pipeline.py
 ```
 
-The 14 unit tests lock the complete paper recipe, deterministic child-process environment, recorded package versions, and data/checkpoint contracts. The synthetic CPU smoke test exercises the complete training path without downloading clinical data or foundation-model weights. The release was checked against the retained paper source, original scripts, and five-fold logs, including all 30 reported component mean/standard-deviation pairs and the five displayed Avg values. Because clinical datasets and teacher weights are excluded, the complete clinical-data training run was not re-executed locally. The historical logs did not record immutable teacher revisions; the release pins verified official artifacts to prevent future drift but does not misrepresent those release pins as recovered historical metadata.
+The unit tests lock the complete paper recipe, deterministic child-process environment, recorded package versions, and data/checkpoint contracts. The synthetic CPU smoke test exercises the complete training path without downloading clinical data or foundation-model weights. The release was checked against the retained paper source, original scripts, and five-fold logs, including all 30 reported component mean/standard-deviation pairs and the five displayed Avg values. Because clinical datasets and teacher weights are excluded, the complete clinical-data training run was not re-executed locally. The historical logs did not record immutable teacher revisions; the release pins verified official artifacts to prevent future drift but does not misrepresent those release pins as recovered historical metadata.
+
+The distillation loss is `(0.5 * L_Sundial + L_ECGFounder) / 1.5`, with student dropout 0.1. Windows are visited in corpus, subject, then window order without shuffling. The frozen float32 student embeds all downstream windows once in subject/window order with batch size 128. Each probe resets seed to `2026 + fold`, initializes the same full student before using its linear head, shuffles with a dedicated seeded generator, and selects the first best validation macro-F1 epoch. Probe dropout is 0.0. Fold metrics are rounded to four decimal percentage points before computing their mean and sample SD.

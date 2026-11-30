@@ -28,6 +28,23 @@ def load_protocol() -> dict:
         raise ValueError("The paper-main protocol requires student_dim=2048")
     if payload["linear_probe"]["student_dim"] != payload["distillation"]["student_dim"]:
         raise ValueError("Distillation and linear-probe dimensions must match")
+    if payload["seed"] != 2026:
+        raise ValueError("The paper-main protocol requires seed=2026")
+    if payload["distillation"] != {
+        "datasets": ["MIMIC_500", "CODE15_400"], "student_dim": 2048,
+        "epochs": 40, "batch_size": 1024, "learning_rate": 0.01,
+        "weight_decay": 0.0001, "temperature": 0.1, "tsfm_weight": 0.5,
+        "dropout": 0.1, "num_workers": 32,
+    }:
+        raise ValueError("Distillation does not match the seed-2026 paper recipe")
+    if payload["linear_probe"] != {
+        "datasets": ["CPSC2018_500", "CSN_500", "G12EC_500", "PTBXL_500", "PTB_1000"],
+        "classes": {"CPSC2018_500": 5, "CSN_500": 5, "G12EC_500": 4, "PTBXL_500": 4, "PTB_1000": 2},
+        "folds": 5, "validation_ratio_within_trainval": 0.25, "student_dim": 2048,
+        "epochs": 50, "batch_size": 128, "learning_rate": 0.0003,
+        "weight_decay": 0.0001, "dropout": 0.0, "patience": 10, "num_workers": 32,
+    }:
+        raise ValueError("Linear probe does not match the seed-2026 paper recipe")
     return payload
 
 
@@ -188,6 +205,7 @@ def commands_for(stage: str, data_dir: Path, work_dir: Path, weights_dir: Path, 
             "--lr", distill["learning_rate"],
             "--weight_decay", distill["weight_decay"],
             "--nce_tau", distill["temperature"],
+            "--tsfm_weight", distill["tsfm_weight"],
             "--dropout", distill["dropout"],
         ))
 

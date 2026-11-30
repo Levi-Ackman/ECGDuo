@@ -44,6 +44,7 @@ def parse_args():
     p.add_argument("--epochs", type=int, default=int(os.environ.get("PRETRAIN_EPOCHS", "5")))
     p.add_argument("--lr", type=float, default=float(os.environ.get("PRETRAIN_LR", "1e-2")))
     p.add_argument("--weight_decay", type=float, default=1e-4)
+    p.add_argument("--tsfm_weight", type=float, default=1.0, help="weight of the first-slot branch relative to the ECG branch")
     p.add_argument("--nce_tau", type=float, default=float(os.environ.get("NCE_TAU", "0.1")))
     p.add_argument("--dropout", type=float, default=0.1)
     return p.parse_args()

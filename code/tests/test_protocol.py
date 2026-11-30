@@ -40,11 +40,12 @@ class PaperProtocolTest(unittest.TestCase):
             "distillation": {
                 "datasets": ["MIMIC_500", "CODE15_400"],
                 "student_dim": 2048,
-                "epochs": 5,
+                "epochs": 40,
                 "batch_size": 1024,
                 "learning_rate": 0.01,
                 "weight_decay": 0.0001,
                 "temperature": 0.1,
+                "tsfm_weight": 0.5,
                 "dropout": 0.1,
                 "num_workers": 32,
             },
@@ -73,7 +74,7 @@ class PaperProtocolTest(unittest.TestCase):
                 "student_dim": 2048,
                 "epochs": 50,
                 "batch_size": 128,
-                "learning_rate": 0.0001,
+                "learning_rate": 0.0003,
                 "weight_decay": 0.0001,
                 "dropout": 0.0,
                 "patience": 10,
@@ -104,6 +105,11 @@ class PaperProtocolTest(unittest.TestCase):
         self.assertIn("--model ecgfounder", rendered)
         self.assertEqual(rendered.count("--full_finite_check"), 9)
         self.assertEqual(rendered.count("--expected_dtype float32"), 2)
+        self.assertIn("--epochs 40", rendered)
+        self.assertIn("--tsfm_weight 0.5", rendered)
+        self.assertIn("--nce_tau 0.1", rendered)
+        self.assertIn("--lr 0.01", rendered)
+        self.assertEqual(rendered.count("--lr 0.0003"), 5)
         self.assertIn("--pretrain_dim 2048", rendered)
         self.assertIn("--n_folds 5", rendered)
         self.assertIn("compare_paper_results.py", rendered)

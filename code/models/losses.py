@@ -16,6 +16,7 @@ def alignment_pretrain_loss(
     pairs: list[tuple[torch.Tensor, torch.Tensor]],
     *,
     nce_tau: float,
+    weights: list[float] | None = None,
 ) -> tuple[torch.Tensor, dict[str, float]]:
     if not pairs:
         raise ValueError("At least one projected student / teacher pair is required.")
@@ -38,5 +39,6 @@ def alignment_pretrain_loss(
         labels = torch.arange(logits.shape[0], device=logits.device)
         losses.append(0.5 * (F.cross_entropy(logits, labels) + F.cross_entropy(logits.t(), labels)))
 
-    loss = torch.stack(losses).mean()
-    return loss, {"nce_loss": float(loss.detach().cpu().item())}
+    w = torch.tensor(weights if weights else [1.0] * len(losses), device=losses[0].device)
+    loss = (torch.stack(losses) * w).sum() / w.sum()
+    return loss, {"nce_loss": float(loss.detach().cpu().item()), "branch": [float(v.detach().cpu().item()) for v in losses]}

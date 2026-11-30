@@ -60,7 +60,7 @@ def main() -> None:
             "--data_roots", data, "--tsfm", "sundial", "--ecgfm", "ecgfounder",
             "--ts_dirs", tsfm, "--ecgfm_dirs", ecgfm, "--save_dir", checkpoint_dir,
             "--device", "cpu", "--seed", 2026, "--pretrain_dim", 16, "--batch_size", 8,
-            "--num_workers", 0, "--epochs", 1, "--lr", 0.001, "--nce_tau", 0.1,
+            "--num_workers", 0, "--epochs", 1, "--lr", 0.001, "--nce_tau", 0.1, "--tsfm_weight", 0.5,
         )
         checkpoint = checkpoint_dir / "ecgduo_pretrained.pt"
         run("tools/checkpoint_info.py", "--checkpoint", checkpoint)

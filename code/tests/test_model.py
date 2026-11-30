@@ -32,5 +32,22 @@ class StudentModelTest(unittest.TestCase):
         self.assertIsNotNone(student_e.grad)
 
 
+    def test_tsfm_relative_weight_scales_loss_and_gradients(self) -> None:
+        student_t = torch.tensor([[1., 0.], [0., 1.]], requires_grad=True)
+        student_e = torch.tensor([[1., 1.], [-1., 1.]], requires_grad=True)
+        teacher_t = torch.tensor([[0., 1.], [1., 0.]])
+        teacher_e = torch.tensor([[1., 0.], [0., 1.]])
+        pairs = [(student_t, teacher_t), (student_e, teacher_e)]
+        loss_t, _ = alignment_pretrain_loss([pairs[0]], nce_tau=0.1)
+        loss_e, _ = alignment_pretrain_loss([pairs[1]], nce_tau=0.1)
+        weighted, parts = alignment_pretrain_loss(pairs, nce_tau=0.1, weights=[0.5, 1.0])
+        expected = (0.5 * loss_t + loss_e) / 1.5
+        torch.testing.assert_close(weighted, expected, rtol=0, atol=0)
+        self.assertEqual(parts["branch"], [loss_t.item(), loss_e.item()])
+        actual_grad = torch.autograd.grad(weighted, (student_t, student_e), retain_graph=True)
+        expected_grad = torch.autograd.grad(expected, (student_t, student_e))
+        for actual, reference in zip(actual_grad, expected_grad):
+            torch.testing.assert_close(actual, reference, rtol=0, atol=0)
+
 if __name__ == "__main__":
     unittest.main()
